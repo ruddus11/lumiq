@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>루미Q</title>
+<link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+<header class="top">
+  <h1>루미Q</h1>
+  <p class="link" id="link"><span class="dot" id="linkDot"></span><span id="linkText">연결 확인 중</span></p>
+  <p class="meta">
+    <span>마지막 수신 <span class="val" id="rx">-</span></span>
+    <span>경과 <b class="mono" id="elapsed">00:00</b></span>
+    <span id="slideNow" hidden>슬라이드 <b class="mono" id="slideNum"></b></span>
+  </p>
+  <div class="actions">
+    <a class="btn" id="export" href="/api/export.csv" download>CSV 받기</a>
+    <button class="btn" id="reset" type="button">초기화</button>
+  </div>
+</header>
+
+<main class="board">
+  <p class="status" id="status" data-level="none">
+    <span class="sq"></span><b id="levelLabel">응답 없음</b>
+    <span class="grow"></span>
+    <span id="unpressed"></span>
+  </p>
+  <div class="stages">
+    <section class="stage" data-stage="1" aria-label="1단계 조금 헷갈림">
+      <h2><span class="lv">1단계</span><span class="desc">조금 헷갈림</span></h2>
+      <p class="num" id="n1">0</p>
+      <p class="of" id="of1">연결 정보 없음</p>
+      <div class="cells" id="cells1"></div>
+    </section>
+    <section class="stage" data-stage="2" aria-label="2단계 내용이 어려움">
+      <h2><span class="lv">2단계</span><span class="desc">내용이 어려움</span></h2>
+      <p class="num" id="n2">0</p>
+      <p class="of" id="of2">연결 정보 없음</p>
+      <div class="cells" id="cells2"></div>
+    </section>
+    <section class="stage" data-stage="3" aria-label="3단계 어디서부터 봐야 할지 모름">
+      <h2><span class="lv">3단계</span><span class="desc">어디서부터 봐야 할지 모름</span></h2>
+      <p class="num" id="n3">0</p>
+      <p class="of" id="of3">연결 정보 없음</p>
+      <div class="cells" id="cells3"></div>
+    </section>
+  </div>
+</main>
+
+<section class="timeline">
+  <header>
+    <h2>혼동 타임라인</h2>
+    <ul class="legend">
+      <li data-stage="3"><i></i>3단계</li>
+      <li data-stage="2"><i></i>2단계</li>
+      <li data-stage="1"><i></i>1단계</li>
+      <li class="plain"><i class="vline"></i>초기화</li>
+    </ul>
+    <p class="cap" id="slideCap"></p>
+  </header>
+  <svg id="chart" role="img" aria-label="시간에 따른 단계별 인원"></svg>
+</section>
+
+<section class="devices" id="devices" aria-label="장치 상태"></section>
+<footer class="note" id="note"></footer>
+
+<script src="/static/dashboard.js"></script>
+</body>
+</html>

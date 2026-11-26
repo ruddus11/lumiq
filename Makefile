@@ -6,7 +6,7 @@ CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
 CORE_SRC := shared/lumiq_core.cpp firmware/teacher/display_null.cpp
 ARDUINO_CLI ?= arduino-cli
 
-.PHONY: all test sim venv pytest arduino arduino-student arduino-teacher verify clean
+.PHONY: all test sim venv pytest dashboard-test dashboard-sim arduino arduino-student arduino-teacher verify clean
 
 all: verify
 
@@ -29,6 +29,14 @@ venv: $(VENV)/.ok
 
 pytest: venv $(BUILD)/sim
 	$(PY) -m pytest -q
+
+# 대시보드 시험만 (make pytest/verify에도 포함됨)
+dashboard-test: venv $(BUILD)/sim
+	$(PY) -m pytest -q tests/test_dashboard.py
+
+# 보드 없이 대시보드 실행: http://127.0.0.1:8765/
+dashboard-sim: venv
+	$(PY) -m pc.lumiq_dashboard --sim
 
 # shared/ 는 --library 로 넘긴다 (헤더와 lumiq_core.cpp가 같이 잡힘).
 # CDCOnBoot=cdc 가 보드 메뉴의 'USB CDC On Boot: Enabled'. build.extra_flags 를 덮어쓰면 코어 빌드가 깨진다.

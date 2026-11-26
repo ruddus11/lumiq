@@ -11,8 +11,10 @@ firmware/student/   학생 버튼 (ESP32-C3)
 firmware/teacher/   교탁 (NodeMCU-32S): display.h(인터페이스), display_hw.cpp(OLED+WS2812B),
                     display_null.cpp(호스트용), teacher_logic.h(집계+시리얼+표시 연결, 보드와 시뮬레이터 공용)
 pc/lumiq_logger.py  시리얼 -> CSV
+pc/lumiq_dashboard.py  교수용 웹 대시보드 (로거 + 서버 한 프로세스), lumiq_state.py(집계), lumiq_sim_feed.py(--sim 피더), static/(화면, 서체)
 host/      test_core.cpp(단위시험), sim_main.cpp(시뮬레이터), run_host_tests.sh
-tests/     test_logger.py (pytest)
+tests/     test_logger.py, test_dashboard.py (pytest)
+DESIGN.md  대시보드 시각 언어. docs/screenshots/  normal.png, high-confusion.png
 ```
 
 ## 시험 실행
@@ -21,7 +23,9 @@ tests/     test_logger.py (pytest)
 make verify      # 단위시험 + 시뮬레이터 + pytest(venv 자동 생성) + 두 스케치 컴파일
 make test        # 호스트 단위시험만 (PASSED n/n)
 make sim         # 시뮬레이터 출력 보기 (H,LUMIQ,1 / R / C 줄)
-make pytest      # 로거 시험
+make pytest      # 로거 + 대시보드 시험 (tests/ 전체)
+make dashboard-test  # 대시보드 시험만
+make dashboard-sim   # 보드 없이 대시보드 실행
 make arduino     # arduino-cli 컴파일 (student, teacher)
 ```
 
@@ -29,6 +33,45 @@ arduino-cli는 `--library shared`로 shared/를 잡는다. 학생 보드 옵션�
 `--build-property build.extra_flags=-DARDUINO_USB_CDC_ON_BOOT=1`로 덮어쓰면 코어 자체가 컴파일되지 않아(`USBSerial` 오류) 이 옵션으로 바꿨다.
 
 로거 실행: `.venv/bin/python pc/lumiq_logger.py <포트> [--csv 경로]`, 시리얼 없이는 `--input 파일` 또는 `--stdio`.
+
+## 교수용 대시보드
+
+교탁 시리얼을 읽어 CSV로 저장하면서 같은 프로세스가 로컬 웹 화면을 띄운다. 인터넷은 쓰지 않는다(서체와 스크립트는 `pc/static/`에 들어 있음).
+
+```
+# 설치 (한 번)
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt     # Windows: .venv\Scripts\pip
+
+# 보드 없이
+.venv/bin/python -m pc.lumiq_dashboard --sim
+
+# 실기기 (시리얼)
+.venv/bin/python -m pc.lumiq_dashboard /dev/cu.usbserial-0001          # 맥
+.venv\Scripts\python -m pc.lumiq_dashboard COM3                        # Windows
+```
+
+브라우저에서 `http://127.0.0.1:8765/`를 연다. 포트는 `--http-port`, CSV 경로는 `--csv`(기본 `lumiq_날짜.csv`, `--sim`은 임시 폴더에 만들고 경로를 출력).
+
+화면 구성
+- 1/2/3단계 인원: 분모는 연결된 학생 수(최대 6). `S` 줄이 오는 칸을 세고, 없으면 지금 라운드에서 응답한 최대 인원.
+- 혼동 타임라인: 경과 분 기준 누적 계단. 세로 점선은 초기화, 위쪽 숫자는 슬라이드 번호(맥에서는 비는 것이 정상, 화면에 안내가 뜸).
+- 장치 줄: 칸별 온라인/끊김(30초), 마지막 수신, 슈퍼캡 전압. 전압이 없으면 "전압 없음", 3.70 V 미만이면 "낮음".
+- 초기화: 두 번 눌러야 한다. 집계를 지우고 `C,0,0,0`을 CSV에 남긴다. 교탁 펌웨어는 PC 명령을 받지 않으므로 교탁 장치의 버튼은 따로 눌러야 한다.
+- CSV 받기: 로거가 쓰는 파일 그대로 내려받는다(BOM 포함, Excel에서 한글이 안 깨짐).
+
+줄 형식: `R`, `C`는 기존과 같고 CSV에 저장한다. 선택 줄 `S,<칸 1-6>,<vcapMv>,<단계>`(vcapMv 비움/0 = 전압 없음)는 화면에만 쓰고 CSV에 저장하지 않는다. 현재 교탁 펌웨어는 `S`를 내지 않으므로 실기기에서는 전압이 "없음"으로 보인다. 단계는 익명성을 위해 화면에 칸별로 표시하지 않는다.
+
+`--sim`은 파이썬 피더(`pc/lumiq_sim_feed.py`)이고 C++ 시뮬레이터(`make sim`)와 무관하다. 슬라이드 번호와 `S` 줄이 들어 있다.
+
+```
+--sim                          # 보통 강의를 30배속으로 재생(40분 -> 약 80초)
+--sim --sim-scenario normal    # 40분 강의가 끝난 상태에서 시작 (3단계 소수)
+--sim --sim-scenario high      # 혼동이 커진 상태에서 시작 (2, 3단계가 대부분)
+```
+
+디자인과 스크린샷
+- 시각 언어: `DESIGN.md` (서체는 IBM Plex Sans KR / Plex Mono, SIL OFL. 라이선스는 `pc/static/fonts/OFL-*.txt`)
+- `docs/screenshots/normal.png`, `docs/screenshots/high-confusion.png` (1920x1080, `--sim` 시나리오로 촬영)
 
 ## 정한 동작 (가이드에 없거나 해석한 부분)
 
