@@ -1,3 +1,5 @@
+import os
+import subprocess
 import sys
 
 import pytest
@@ -8,6 +10,28 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
 import lumiq_dashboard as D  # noqa: E402
+
+
+@pytest.mark.parametrize("entry", [
+    "from lumiq_dashboard import main; main(['--help'])",
+    "from pc.lumiq_exe import run; run(['--help'])",
+])
+def test_help_with_cp1252_pipe(entry):
+    code = (
+        "import sys; "
+        f"sys.path.insert(0, {str(ROOT / 'pc')!r}); "
+        f"sys.path.append({str(ROOT)!r}); "
+        "assert sys.stdout.encoding == 'cp1252'; "
+        + entry
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+        capture_output=True,
+    )
+    assert result.returncode == 0
+    assert "루미Q" in result.stdout.decode("utf-8")
+    assert result.stderr == b""
 
 
 def test_list_ports_exits_zero(capsys):

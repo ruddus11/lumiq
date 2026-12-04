@@ -1,7 +1,7 @@
 """루미Q 대시보드 exe 진입점 (PyInstaller 단일 exe용)."""
 import sys
 
-from pc.lumiq_dashboard import main
+from pc.lumiq_dashboard import main, _force_utf8_output
 
 USAGE = """루미Q 대시보드
 
@@ -14,6 +14,7 @@ USAGE = """루미Q 대시보드
 
 
 def run(argv=None):
+    _force_utf8_output()
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         print(USAGE)

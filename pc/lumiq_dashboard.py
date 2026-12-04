@@ -145,7 +145,16 @@ def open_browser_later(url, delay=0.8):
         pass
 
 
+def _force_utf8_output():
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv=None):
+    _force_utf8_output()
     ap = argparse.ArgumentParser(description="루미Q 교수용 실시간 대시보드")
     ap.add_argument("port", nargs="?", help="시리얼 포트 (예: COM3, /dev/cu.usbserial-0001)")
     ap.add_argument("--port", dest="port_opt", help="포트 (위 인자 대신)")
@@ -162,23 +171,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     if args.list_ports:
-        if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-            try:
-                sys.stdout.reconfigure(encoding="utf-8")
-            except Exception:
-                pass
         list_ports()
         return 0
 
     port = args.port_opt or args.port or os.environ.get("LUMIQ_PORT")
     if not (args.sim or port):
         ap.error("포트를 인자, --port, 또는 환경변수 LUMIQ_PORT로 지정하세요 (--sim은 포트 불필요)")
-
-    if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-        try:
-            sys.stdout.reconfigure(encoding="utf-8")
-        except Exception:
-            pass
 
     feeder = None
     if args.sim:
