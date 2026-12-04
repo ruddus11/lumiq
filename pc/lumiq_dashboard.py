@@ -27,7 +27,10 @@ except ImportError:
     import lumiq_sim_feed as F
     from lumiq_state import DashboardState
 
-STATIC = Path(__file__).resolve().parent / "static"
+if getattr(sys, "frozen", False):
+    STATIC = Path(sys._MEIPASS) / "pc" / "static"
+else:
+    STATIC = Path(__file__).resolve().parent / "static"
 HOST = "127.0.0.1"
 SSE_MIN_GAP_S = 0.25   # 하트비트가 몰려도 화면 갱신은 이 간격 이상으로만
 SSE_KEEPALIVE_S = 1.0  # 변화가 없어도 "몇 초 전" 표시를 갱신
@@ -113,6 +116,35 @@ def build_sim(args):
     return clock, wall, provider, events, preload, slide_box
 
 
+def list_ports():
+    """--list-ports: 보이는 시리얼 포트를 "장치 이름 - 설명" 줄로 출력한다."""
+    try:
+        from serial.tools import list_ports as lp
+        found = sorted(lp.comports(), key=lambda p: p.device)
+    except Exception:
+        found = []
+    if not found:
+        print("시리얼 포트가 보이지 않습니다")
+    for p in found:
+        print("%s - %s" % (p.device, p.description or "설명 없음"))
+
+
+def open_browser_later(url, delay=0.8):
+    def go():
+        try:
+            import webbrowser
+            webbrowser.open(url)
+        except Exception:
+            pass
+
+    try:
+        t = threading.Timer(delay, go)
+        t.daemon = True
+        t.start()
+    except Exception:
+        pass
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="루미Q 교수용 실시간 대시보드")
     ap.add_argument("port", nargs="?", help="시리얼 포트 (예: COM3, /dev/cu.usbserial-0001)")
@@ -124,7 +156,19 @@ def main(argv=None):
     ap.add_argument("--sim-scenario", choices=["demo", "normal", "high"], default="demo",
                     help="demo: 빠르게 재생, normal/high: 끝까지 재생된 상태에서 시작")
     ap.add_argument("--sim-speed", type=float, default=30.0, help="demo 재생 배속 (기본 30)")
+    ap.add_argument("--open", action="store_true", help="서버가 열리면 기본 브라우저로 화면을 연다")
+    ap.add_argument("--no-browser", action="store_true", help="브라우저를 열지 않는다(--open보다 우선)")
+    ap.add_argument("--list-ports", action="store_true", help="보이는 시리얼 포트를 출력하고 끝낸다")
     args = ap.parse_args(argv)
+
+    if args.list_ports:
+        if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+            try:
+                sys.stdout.reconfigure(encoding="utf-8")
+            except Exception:
+                pass
+        list_ports()
+        return 0
 
     port = args.port_opt or args.port or os.environ.get("LUMIQ_PORT")
     if not (args.sim or port):
@@ -157,6 +201,9 @@ def main(argv=None):
         print("웹 포트 %d를 열 수 없습니다(%s). --http-port로 다른 번호를 지정하세요." % (args.http_port, e))
         state.close()
         return 1
+
+    if args.open and not args.no_browser:
+        open_browser_later("http://%s:%d/" % (HOST, args.http_port))
 
     if feeder:
         feeder.start()
