@@ -34,14 +34,15 @@ jobs:
       - name: Build exe
         shell: pwsh
         run: |
+          $src = Join-Path $env:GITHUB_WORKSPACE 'pc\static'
           pyinstaller --noconfirm --clean --onefile --name lumiq `
             --distpath dist --workpath pyinstaller-work --specpath pyinstaller-work `
-            --add-data "pc/static;pc/static" `
+            --add-data "$src;pc/static" `
             --hidden-import serial.tools.list_ports `
             --collect-submodules flask `
             --collect-data flask `
-            --paths . --paths pc `
-            pc/lumiq_exe.py
+            --paths "$env:GITHUB_WORKSPACE" --paths "$env:GITHUB_WORKSPACE\pc" `
+            "$env:GITHUB_WORKSPACE\pc\lumiq_exe.py"
           if ($LASTEXITCODE -ne 0) { throw "pyinstaller failed" }
 
       - name: Smoke test
