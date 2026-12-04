@@ -7,6 +7,7 @@
 
 #include "../firmware/teacher/teacher_logic.h"
 #include "lumiq_core.hpp"
+#include "lumiq_upload.hpp"
 
 using namespace lumiq;
 
@@ -417,6 +418,115 @@ TEST(teacher_logic_serial_and_display) {
   for (const std::string& s : out) CHECK(s.find("02:00") == std::string::npos);
   t.setBrightness(40);
   CHECK(d.lastBright == 40);
+}
+
+// ---- ThingSpeak 업로드 순수 로직 ----
+TEST(upload_pacer_backoff_and_recovery) {
+  UploadPacer p;
+  CHECK(!p.due(0));  // dirty 아님
+  p.markDirty();
+  CHECK(p.due(0));
+  p.beginAttempt();
+  p.onResult(false, 1000);
+  CHECK(p.intervalMs() == 20000);  // 첫 실패 뒤 대기 20s
+  CHECK(!p.due(1000 + 19999) && p.due(1000 + 20000));
+  uint32_t t = 1000;
+  const uint32_t expect[] = {40000, 80000, 160000, 300000, 300000};
+  for (uint32_t e : expect) {
+    t += p.intervalMs();
+    p.onResult(false, t);
+    CHECK(p.intervalMs() == e);
+  }
+  p.onResult(true, t + 1);
+  CHECK(p.intervalMs() == CLOUD_UPLOAD_INTERVAL_MS);
+  CHECK(!p.dirty());  // beginAttempt 없이도 성공하면 보낸 것으로 본다
+  CHECK(!p.due(t + 1 + 1000000));
+}
+
+TEST(upload_pacer_min_gap_and_dirty) {
+  UploadPacer p;
+  p.markDirty();
+  p.onResult(true, 5000);
+  p.markDirty();
+  CHECK(!p.due(5000 + 14999));
+  CHECK(!p.due(5000 + 19999));
+  CHECK(p.due(5000 + 20000));
+  // 어떤 결과 순서에서도 시도 간 간격은 15초 이상
+  for (int i = 0; i < 12; i++) {
+    CHECK(p.intervalMs() >= 15000);
+    p.onResult(i % 5 == 4, 100000 + i);
+  }
+  // 시도 중에 새 변경이 오면 성공해도 dirty가 남는다
+  UploadPacer q;
+  q.markDirty();
+  q.beginAttempt();
+  q.markDirty();
+  q.onResult(true, 0);
+  CHECK(q.dirty());
+}
+
+TEST(upload_pacer_uint32_wrap) {
+  UploadPacer p;
+  p.markDirty();
+  uint32_t t0 = 0xFFFFFFFFu - 5000;  // 곧 wrap
+  p.onResult(false, t0);             // 첫 실패 뒤 대기 20s
+  p.markDirty();
+  CHECK(!p.due(t0 + 19999));         // wrap 지나서도 20s 전엔 아님
+  CHECK(!p.due(5000));
+  CHECK(p.due(t0 + 20000));
+}
+
+TEST(upload_body_format) {
+  char b[128];
+  int n = formatUploadBody(b, sizeof(b), "TESTKEY", 3, 2, 1, 4);
+  CHECK(n > 0);
+  CHECK(std::string(b) == "api_key=TESTKEY&field1=3&field2=2&field3=1&field4=6&field5=4");
+  CHECK((size_t)n == strlen(b));
+  n = formatUploadBody(b, sizeof(b), "TESTKEY", 0, 0, 0, 1);
+  CHECK(std::string(b) == "api_key=TESTKEY&field1=0&field2=0&field3=0&field4=0&field5=1");
+  n = formatUploadBody(b, sizeof(b), "TESTKEY", 255, 255, 255, 65535);
+  CHECK(std::string(b).find("field4=765&field5=65535") != std::string::npos);
+  // 식별 정보 없음: api_key와 field1..5 외의 키가 없다
+  formatUploadBody(b, sizeof(b), "TESTKEY", 1, 2, 3, 2);
+  std::string s(b);
+  size_t pos = 0;
+  int parts = 0;
+  while (pos <= s.size()) {
+    size_t amp = s.find('&', pos);
+    std::string kv = s.substr(pos, amp == std::string::npos ? std::string::npos : amp - pos);
+    std::string key = kv.substr(0, kv.find('='));
+    CHECK(key == "api_key" || (key.size() == 6 && key.compare(0, 5, "field") == 0 && key[5] >= '1' && key[5] <= '5'));
+    parts++;
+    if (amp == std::string::npos) break;
+    pos = amp + 1;
+  }
+  CHECK(parts == 6);
+  // 버퍼 부족: 잘린 본문 대신 실패
+  char small[20];
+  CHECK(formatUploadBody(small, sizeof(small), "TESTKEY", 1, 2, 3, 2) < 0);
+  CHECK(formatUploadBody(b, 60, "TESTKEY", 1, 2, 3, 2) < 0);  // 본문 60자 + NUL = 61 필요
+  CHECK(formatUploadBody(b, 61, "TESTKEY", 1, 2, 3, 2) == 60);
+  CHECK(formatUploadBody(b, sizeof(b), "", 1, 2, 3, 2) < 0);
+  CHECK(formatUploadBody(b, sizeof(b), "BAD&KEY", 1, 2, 3, 2) < 0);
+  CHECK(formatUploadBody(b, 0, "TESTKEY", 1, 2, 3, 2) < 0);
+}
+
+TEST(upload_response_parse) {
+  CHECK(parseUploadResponse(200, "1"));
+  CHECK(parseUploadResponse(200, "123456"));
+  CHECK(parseUploadResponse(200, "42\r\n"));
+  CHECK(!parseUploadResponse(200, "0"));
+  CHECK(!parseUploadResponse(200, "000"));
+  CHECK(!parseUploadResponse(200, ""));
+  CHECK(!parseUploadResponse(200, nullptr));
+  CHECK(!parseUploadResponse(200, "abc"));
+  CHECK(!parseUploadResponse(200, "-5"));
+  CHECK(!parseUploadResponse(200, "1.5"));
+  CHECK(!parseUploadResponse(200, "12x"));
+  CHECK(!parseUploadResponse(429, "5"));
+  CHECK(!parseUploadResponse(500, "5"));
+  CHECK(!parseUploadResponse(-1, ""));
+  CHECK(!parseUploadResponse(-11, "5"));
 }
 
 int main() {

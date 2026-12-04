@@ -86,6 +86,18 @@ def test_malformed_lines_do_not_crash_or_save(run_logger):
     assert "random" in screen
 
 
+def test_cloud_status_lines_pass_through_without_csv_rows(run_logger):
+    text = (
+        "H,LUMIQ,1\n# cloud disabled\nR,1,1,0,0\n# cloud ok\n"
+        "# cloud fail wifi backoff 40s\n# cloud fail channel backoff 80s\nC,0,0,0\n"
+    )
+    rows, screen = run_logger(text)
+    assert kinds(rows) == [["R", "1", "1", "0", "0"], ["C", "", "0", "0", "0"]]
+    assert "# cloud ok" in screen
+    assert "# cloud fail wifi backoff 40s" in screen
+    assert "cloud" not in "\n".join(",".join(r) for r in rows)
+
+
 def test_crlf_input(run_logger):
     rows, _ = run_logger("R,1,1,0,0\r\nC,0,0,0\r\n")
     assert len(rows) == 3

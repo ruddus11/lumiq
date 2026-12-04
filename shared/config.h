@@ -10,6 +10,13 @@
 #define WIFI_CH          1
 #define CPU_MHZ          80
 
+// ---- ThingSpeak 2차 로그 (교탁 펌웨어 전용, 집계 숫자만 올림) ----
+#define CLOUD_UPLOAD_INTERVAL_MS 20000UL   // 성공 시 업로드 간격
+#define CLOUD_BACKOFF_MAX_MS     300000UL  // 실패 시 지수 백오프 상한
+#define CLOUD_CONNECT_TIMEOUT_MS 10000UL   // Wi-Fi 접속 대기 한도
+#define CLOUD_HTTP_TIMEOUT_MS    5000UL    // HTTPS 연결/응답 한도
+static_assert(CLOUD_UPLOAD_INTERVAL_MS >= 15000, "ThingSpeak 무료 계정은 업데이트 간격 15초 이상");
+
 // ---- 학생 버튼 타이밍 ----
 #define DEBOUNCE_MS      30
 #define CLICK_GAP_MS     700

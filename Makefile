@@ -6,7 +6,7 @@ CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
 CORE_SRC := shared/lumiq_core.cpp firmware/teacher/display_null.cpp
 ARDUINO_CLI ?= arduino-cli
 
-.PHONY: all test sim venv pytest dashboard-test dashboard-sim arduino arduino-student arduino-teacher verify clean
+.PHONY: all test sim venv pytest dashboard-test dashboard-sim arduino arduino-student arduino-teacher arduino-teacher-cloud verify clean
 
 all: verify
 
@@ -47,6 +47,14 @@ arduino-student:
 arduino-teacher:
 	$(ARDUINO_CLI) compile --fqbn esp32:esp32:nodemcu-32s \
 	  --library shared --build-path $(BUILD)/arduino-teacher firmware/teacher
+
+# 업로드 코드 경로 컴파일 확인용: 자리표시자 secrets.h 를 빌드 폴더의 복사본에만 둔다 (저장소에는 만들지 않음)
+arduino-teacher-cloud:
+	mkdir -p $(BUILD)/cloud-check/teacher
+	cp -R firmware/teacher/. $(BUILD)/cloud-check/teacher/
+	cp firmware/teacher/secrets.h.example $(BUILD)/cloud-check/teacher/secrets.h
+	$(ARDUINO_CLI) compile --fqbn esp32:esp32:nodemcu-32s \
+	  --library shared --build-path $(BUILD)/arduino-teacher-cloud $(BUILD)/cloud-check/teacher
 
 arduino:
 	@command -v $(ARDUINO_CLI) >/dev/null 2>&1 || { echo "arduino-cli 없음: 펌웨어 컴파일 건너뜀"; exit 0; }

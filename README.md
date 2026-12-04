@@ -6,10 +6,13 @@
 ## 폴더
 
 ```
-shared/    packet.h(12바이트+CRC-8), config.h(핀·MAC·상수), lumiq_core.{hpp,cpp}(순수 C++17)
+shared/    packet.h(12바이트+CRC-8), config.h(핀·MAC·상수), lumiq_core.{hpp,cpp}(순수 C++17),
+           lumiq_upload.hpp(ThingSpeak 업로드 순수 로직: 간격·백오프, 본문, 응답 해석)
 firmware/student/   학생 버튼 (ESP32-C3)
 firmware/teacher/   교탁 (NodeMCU-32S): display.h(인터페이스), display_hw.cpp(OLED+WS2812B),
-                    display_null.cpp(호스트용), teacher_logic.h(집계+시리얼+표시 연결, 보드와 시뮬레이터 공용)
+                    display_null.cpp(호스트용), teacher_logic.h(집계+시리얼+표시 연결, 보드와 시뮬레이터 공용),
+                    cloud_upload.{h,cpp}(선택 ThingSpeak 업로드 태스크), secrets.h.example
+                    (복사해서 secrets.h로 쓴다. secrets.h는 gitignore)
 pc/lumiq_logger.py  시리얼 -> CSV
 pc/lumiq_dashboard.py  교수용 웹 대시보드 (로거 + 서버 한 프로세스), lumiq_state.py(집계), lumiq_sim_feed.py(--sim 피더), static/(화면, 서체)
 host/      test_core.cpp(단위시험), sim_main.cpp(시뮬레이터), run_host_tests.sh
@@ -27,6 +30,7 @@ make pytest      # 로거 + 대시보드 시험 (tests/ 전체)
 make dashboard-test  # 대시보드 시험만
 make dashboard-sim   # 보드 없이 대시보드 실행
 make arduino     # arduino-cli 컴파일 (student, teacher)
+make arduino-teacher-cloud   # 자리표시자 secrets로 업로드 경로(Wi-Fi/TLS 포함)가 컴파일되는지만 확인
 ```
 
 arduino-cli는 `--library shared`로 shared/를 잡는다. 학생 보드 옵션은 `esp32:esp32:esp32c3:CDCOnBoot=cdc`이다.
@@ -38,7 +42,9 @@ arduino-cli는 `--library shared`로 shared/를 잡는다. 학생 보드 옵션�
 
 Windows exe로 시연하는 방법은 [docs/시연_실행_안내.md](docs/시연_실행_안내.md)에 있다.
 
-교탁 시리얼을 읽어 CSV로 저장하면서 같은 프로세스가 로컬 웹 화면을 띄운다. 인터넷은 쓰지 않는다(서체와 스크립트는 `pc/static/`에 들어 있음).
+교탁 시리얼을 읽어 CSV로 저장하면서 같은 프로세스가 로컬 웹 화면을 띄운다. PC 화면은 인터넷을 쓰지 않는다(서체와 스크립트는 `pc/static/`에 들어 있음).
+
+교탁 펌웨어는 선택적으로 단계별 인원 집계만 ThingSpeak에 올릴 수 있다(2차 로그). `secrets.h`가 없으면 꺼져 있고 ESP-NOW와 시리얼만 쓴다. 설정과 공유기 채널 제약은 [docs/시연_실행_안내.md](docs/시연_실행_안내.md) 9절에 있다.
 
 ```
 # 설치 (한 번)
