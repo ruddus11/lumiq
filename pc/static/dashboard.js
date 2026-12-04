@@ -2,7 +2,9 @@
 // 서버가 보내는 상태(/api/stream)를 그리기만 한다. 집계는 서버가 한다.
 const SLOTS = 6;
 const $ = (id) => document.getElementById(id);
-const STAGE_COLOR = { 1: "#F5C518", 2: "#FF8A1F", 3: "#FF3B30" };
+// 색은 dashboard.css :root 변수에서 읽는다(값을 두 곳에 두지 않는다).
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const STAGE_FILL = { 1: "--fill-1", 2: "--fill-2", 3: "--stage-3" };
 let last = null;
 let armTimer = null;
 
@@ -119,7 +121,7 @@ function renderChart(s) {
 
   // 격자와 y축 (명)
   for (let v = 0; v <= SLOTS; v++) {
-    el.appendChild(svg("line", { x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v), stroke: "#263241", "stroke-width": 1 }));
+    el.appendChild(svg("line", { x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v), stroke: cssVar("--hairline"), "stroke-width": 1 }));
     if (v % 2 === 0) el.appendChild(svg("text", { x: m.l - 8, y: Y(v) + fs * 0.35, "text-anchor": "end", class: "mono" }, v));
   }
   // x축 (분)
@@ -144,12 +146,13 @@ function renderChart(s) {
   order.forEach((k, idx) => {
     const top = verts.map(([t, c]) => `${X(t).toFixed(1)},${Y(base(c, idx + 1)).toFixed(1)}`);
     const bot = verts.slice().reverse().map(([t, c]) => `${X(t).toFixed(1)},${Y(base(c, idx)).toFixed(1)}`);
-    el.appendChild(svg("polygon", { points: top.concat(bot).join(" "), fill: STAGE_COLOR[k] }));
+    el.appendChild(svg("polygon", { points: top.concat(bot).join(" "), fill: cssVar(STAGE_FILL[k]),
+      stroke: cssVar("--surface"), "stroke-width": 1.5, "stroke-linejoin": "round" }));
   });
 
   // 초기화 시각
   s.resets.forEach((t) => {
-    el.appendChild(svg("line", { x1: X(t), x2: X(t), y1: m.t - 6, y2: m.t + ph, stroke: "#8E9BAD",
+    el.appendChild(svg("line", { x1: X(t), x2: X(t), y1: m.t - 6, y2: m.t + ph, stroke: cssVar("--ink-muted"),
       "stroke-width": 1, "stroke-dasharray": "3 4" }));
   });
   // 슬라이드 번호 (겹치면 건너뜀)
@@ -161,7 +164,7 @@ function renderChart(s) {
     el.appendChild(svg("text", { x: x + 4, y: m.t - fs * 0.55, class: "slide-n" }, mk.slide));
   });
   // 현재 시각
-  el.appendChild(svg("line", { x1: X(s.now), x2: X(s.now), y1: m.t, y2: m.t + ph, stroke: "#62A8FF", "stroke-width": 2 }));
+  el.appendChild(svg("line", { x1: X(s.now), x2: X(s.now), y1: m.t, y2: m.t + ph, stroke: cssVar("--accent"), "stroke-width": 2 }));
   if (!s.timeline.length) {
     el.appendChild(svg("text", { x: m.l + pw / 2, y: m.t + ph / 2, "text-anchor": "middle" }, "아직 응답 없음"));
   }
