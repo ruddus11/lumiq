@@ -8,3 +8,16 @@ pyinstaller-work/
 *.spec
 secrets.h
 **/secrets.h
+
+# local AI tool config
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
+.cursor/
+.codex/
+.gemini/
+.superpowers/
+.cursorrules
+.windsurfrules
+copilot-instructions.md
