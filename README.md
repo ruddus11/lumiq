@@ -100,3 +100,11 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt     # Windows
 6. LED 밝기 상한(8~64)과 USB 전류.
 7. 가이드 8번 시험표: 단계 인식 60회, 응답 1초, 10 m 98 %, 중복 없음, 눌린 채 10초, 무충전 10회, PC 재연결.
 8. 보드 패키지 버전 기록 (이 컴퓨터는 esp32 3.3.12로 컴파일 확인).
+
+## 참여와 역할
+
+마이크로프로세서 수업 팀 프로젝트(루미Q)의 소프트웨어 저장소입니다. 코스 가이드는 작업을 프로그램, 하드웨어 조립, 전원 회로 담당으로 나눕니다. 이 저장소에는 프로그램 쪽만 있습니다: 학생 버튼과 교탁 펌웨어, 공용 패킷·로직, PC 로거, 교수용 대시보드, 시험 코드. 작성자는 추경연(Choo Gyeong-yeon)이고 커밋은 모두 이 계정으로 올렸습니다. 하드웨어 조립과 전원 회로 실측은 이 저장소에 포함되지 않습니다. 팀원 이름은 프로젝트 문서에서 확인할 수 없어 적지 않았습니다.
+
+## Credits
+
+Software repository for the Lumiq team project in the Microprocessor course. The course guide splits the work into software, hardware assembly and power-circuit roles; this repository covers the software only (student-button and teacher-desk firmware, shared packet logic, PC logger, professor dashboard, tests). Written by Choo Gyeong-yeon; all commits are from this account. Hardware assembly and power measurements are not part of this repository. Teammates' names are not listed because they are not recorded in the project documents.
