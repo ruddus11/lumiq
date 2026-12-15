@@ -8,3 +8,17 @@ pyinstaller-work/
 *.spec
 secrets.h
 **/secrets.h
+# migrate-1215: secrets and build outputs
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*credentials*
+*token*
+node_modules/
+DerivedData/
+Pods/
+.DS_Store
+.claude/settings.local.json
+*.swp

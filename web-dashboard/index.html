@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>루미Q | 수업 응답 대시보드</title>
+<link rel="stylesheet" href="./dashboard.css">
+<script type="module" src="./dashboard.mjs"></script>
+</head>
+<body>
+<main>
+<header><h1>루미Q</h1><p>ThingSpeak · 수업 응답 대시보드</p></header>
+<form id="connect" autocomplete="off">
+<label>채널 ID <input name="channel" inputmode="numeric" pattern="[1-9][0-9]{0,11}" maxlength="12" required placeholder="채널 번호" autocomplete="off"></label>
+<label>Read API Key <input name="key" type="password" maxlength="64" pattern="[A-Za-z0-9]{1,64}" placeholder="비공개 채널만" autocomplete="off"></label>
+<button type="submit">연결</button><button type="button" id="disconnect" disabled>연결 해제</button>
+</form>
+<p id="status" role="status">채널 ID를 입력해 주세요.</p>
+<div class="summary"><span>총 응답 <b id="total">–</b></span><span>라운드 <b id="round">–</b></span><span>마지막 업로드 <b id="uploaded">–</b></span></div>
+<div class="stages">
+<section><h2>1단계 <span>조금 헷갈림</span></h2><p id="stage1">–</p></section>
+<section><h2>2단계 <span>내용이 어려움</span></h2><p id="stage2">–</p></section>
+<section><h2>3단계 <span>어디서부터 봐야 할지 모름</span></h2><p id="stage3">–</p></section>
+</div>
+<section class="history"><h2>최근 응답 기록</h2><p>현재 라운드의 최근 업로드를 표시합니다.</p>
+<div class="table"><table><thead><tr><th scope="col">업로드</th><th scope="col">1단계</th><th scope="col">2단계</th><th scope="col">3단계</th><th scope="col">합계</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<footer>ThingSpeak 채널의 단계별 집계를 표시합니다.</footer>
+</main>
+</body></html>
